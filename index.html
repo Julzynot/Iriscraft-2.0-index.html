@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>IrisCraft 2.0</title>
+<style>
+  /* --- UI + CSS --- */
+  #game {
+    width: 640px;
+    height: 480px;
+    background: #87ceeb;
+    border: 3px solid #333;
+    position: relative;
+    margin: 10px auto;
+    image-rendering: pixelated;
+    overflow: hidden;
+  }
+  .tile { width: 32px; height: 32px; position: absolute; }
+  .dirt { background: #8b4513; }
+  .grass { background: #3cb043; }
+  .stone { background: #808080; }
+  .sand { background: #d9c27f; }
+  .water { background: #1e90ff; }
+  .wood { background: #a0522d; }
+  .ore_coal { background: #444444; }
+  .ore_iron { background: #c0c0c0; }
+  .lava { background: #ff4500; }
+  .leaves { background: #228b22; }
+  .glass { background: rgba(200,230,255,0.5); border:1px solid #c0d8ff; box-sizing:border-box; }
+  .brick { background: #b22222; }
+
+  .player, .mob {
+    width: 28px; height: 28px; position: absolute; box-sizing: border-box;
+  }
+  .player { background:#00aa00; border:2px solid #003300; }
+  .mob { background:#aa0000; border:2px solid #330000; }
+
+  #ui { width:640px; margin:5px auto; font-family:monospace; color:#111; }
+  #hotbar span {
+    display:inline-block; padding:3px 5px; margin-right:3px;
+    border:1px solid #333; cursor:pointer;
+  }
+  #hotbar .selected { background:#ffd700; }
+
+  #inventory span {
+    display:inline-block; padding:2px 4px; margin-right:3px;
+    border:1px solid #333; min-width:40px; text-align:center; font-size:11px;
+  }
+
+  #bars { margin-top:4px; }
+  .bar { display:inline-block; width:120px; height:10px; border:1px solid #333; margin-right:10px; }
+  .bar-fill { height:100%; background:#ff4444; }
+  #hunger .bar-fill { background:#ffaa00; }
+
+  #crafting span {
+    display:inline-block; padding:2px 4px; border:1px solid #333;
+    margin-right:3px; cursor:pointer; font-size:11px;
+  }
+
+  button { margin-right:5px; }
+  #weatherInfo, #timeInfo { margin-left:5px; font-size:11px; }
+
+  .rain-drop {
+    position:absolute; width:2px; height:10px;
+    background:rgba(180,180,255,0.7); pointer-events:none;
+  }
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="ui">
+  <div id="hotbar">
+    Block:
+    <span data-block="1" class="selected">1 Dirt</span>
+    <span data-block="2">2 Grass</span>
+    <span data-block="3">3 Stone</span>
+    <span data-block="4">4 Sand</span>
+    <span data-block="5">5 Water</span>
+    <span data-block="6">6 Wood</span>
+    <span data-block="7">7 Coal Ore</span>
+    <span data-block="8">8 Iron Ore</span>
+    <span data-block="9">9 Lava</span>
+    <span data-block="10">0 Leaves</span>
+    <span data-block="11">- Glass</span>
+    <span data-block="12">= Brick</span>
+  </div>
+
+  <div id="inventory">
+    Inventory:
+    <span id="inv_dirt">Dirt: 0</span>
+    <span id="inv_stone">Stone: 0</span>
+    <span id="inv_wood">Wood: 0</span>
+    <span id="inv_ore">Ore: 0</span>
+    <span id="inv_brick">Brick: 0</span>
+  </div>
+
+  <div id="bars">
+    <span>Health:</span>
+    <div id="health" class="bar"><div class="bar-fill" style="width:100%"></div></div>
+    <span>Hunger:</span>
+    <div id="hunger" class="bar"><div class="bar-fill" style="width:100%"></div></div>
+  </div>
+
+  <div id="crafting">
+    Crafting:
+    <span data-recipe="planks">Wood → Planks</span>
+    <span data-recipe="brick">Stone + Ore → Brick</span>
+  </div>
+
+  <div>
+    Tools:
+    <span id="tool_pick">Pickaxe</span>
+    <span id="tool_axe">Axe</span>
+    <span id="tool_shovel">Shovel</span>
+  </div>
+
+  <div>
+    <button id="saveBtn">Save World</button>
+    <button id="loadBtn">Load World</button>
+    <button id="toggleWeather">Toggle Weather</button>
+    <span id="timeInfo"></span>
+    <span id="weatherInfo"></span>
+    <span id="info"></span>
+  </div>
+
+  <div>Controls: Click = place, Shift+Click = mine, WASD/Arrows = move, 1–0/-/= = select block.</div>
+</div>
+
+<audio id="snd_break" src="https://actions.google.com/sounds/v1/impacts/wood_plank_flicks.ogg"></audio>
+<audio id="snd_step" src="https://actions.google.com/sounds/v1/foley/footsteps_on_gravel.ogg"></audio>
+
+<script>
+/* --- JavaScript: World, Player, Mobs, Physics, Crafting, Weather, Save/Load --- */
+/* (This is the same code from the 6 sections, merged into one file.) */
+
+/* Due to message length limits, I will generate the full JS block in the next message. */
+</script>
+
+</body>
+</html>
+<script>/* === IrisCraft 2.0 JavaScript Engine === */
+
+const game = document.getElementById("game");
+const info = document.getElementById("info");
+const timeInfo = document.getElementById("timeInfo");
+const weatherInfo = document.getElementById("weatherInfo");
+const sndBreak = document.getElementById("snd_break");
+const sndStep = document.getElementById("snd_step");
+
+const tileSize = 32;
+const cols = 40;
+const rows = 20;
+
+/* WORLD ARRAY */
+let world = [];
+for (let y = 0; y < rows; y++) {
+  world[y] = [];
+  for (let x = 0; x < cols; x++) {
+    world[y][x] = 0;
+  }
+}
+
+/* === WORLD GENERATION (biomes, caves, ores, lava) === */
+for (let x = 0; x < cols; x++) {
+  let biome;
+  if (x < cols/3) biome = "forest";
+  else if (x < 2*cols/3) biome = "plains";
+  else biome = "desert";
+
+  const ground = rows - 5;
+  world[ground+1][x] = 3;
+  world[ground+2][x] = 3;
+  world[ground][x] = 1;
+
+  if (biome === "forest") {
+    world[ground-1][x] = 2;
+    if (Math.random() < 0.2) {
+      world[ground-2][x] = 6;
+      world[ground-3][x] = 10;
+    }
+  } else if (biome === "plains") {
+    world[ground-1][x] = 2;
+  } else {
+    world[ground-1][x] = 4;
+  }
+
+  for (let y = ground+3; y < rows; y++) {
+    if (Math.random() < 0.1) {
+      world[y][x] = 0;
+    } else if (Math.random() < 0.05) {
+      world[y][x] = 7;
+    } else if (Math.random() < 0.03) {
+      world[y][x] = 8;
+    } else {
+      world[y][x] = 3;
+    }
+  }
+}
+
+/* LAVA POCKETS */
+for (let i = 0; i < 20; i++) {
+  const lx = Math.floor(Math.random()*cols);
+  const ly = rows - 2 - Math.floor(Math.random()*3);
+  world[ly][lx] = 9;
+}
+
+/* PLAYER + MOBS */
+let player = { x: 5, y: rows-8, health: 20, hunger: 20 };
+let mobs = [
+  { x: 15, y: rows-8, dir: 1, hp: 10 },
+  { x: 30, y: rows-8, dir: -1, hp: 10 }
+];
+
+let currentBlock = 1;
+let inventory = {
+  dirt: 0,
+  stone: 0,
+  wood: 0,
+  ore: 0,
+  brick: 0
+};
+
+let time = 0;
+let isRaining = false;
+
+/* === UI UPDATES === */
+function updateBars() {
+  document.querySelector("#health .bar-fill").style.width = (player.health/20*100) + "%";
+  document.querySelector("#hunger .bar-fill").style.width = (player.hunger/20*100) + "%";
+}
+
+function updateInventoryUI() {
+  document.getElementById("inv_dirt").textContent = "Dirt: " + inventory.dirt;
+  document.getElementById("inv_stone").textContent = "Stone: " + inventory.stone;
+  document.getElementById("inv_wood").textContent = "Wood: " + inventory.wood;
+  document.getElementById("inv_ore").textContent = "Ore: " + inventory.ore;
+  document.getElementById("inv_brick").textContent = "Brick: " + inventory.brick;
+}
+
+/* === HELPERS === */
+function inBounds(x, y) {
+  return x >= 0 && x < cols && y >= 0 && y < rows;
+}
+
+function isSolid(x, y) {
+  if (!inBounds(x, y)) return true;
+  const t = world[y][x];
+  return t !== 0 && t !== 5;
+}
+
+/* === RENDERING === */
+function drawWorld() {
+  game.innerHTML = "";
+
+  const phase = (time % 2400) / 2400;
+  const brightness = 0.3 + 0.7 * Math.cos(phase * 2 * Math.PI);
+  const skyVal = Math.floor(135 * brightness + 40);
+  game.style.backgroundColor = `rgb(${skyVal},${skyVal+40},${skyVal+80})`;
+  timeInfo.textContent = brightness > 0.5 ? "Day" : "Night";
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const t = world[y][x];
+      if (t !== 0) {
+        const tile = document.createElement("div");
+        tile.classList.add("tile");
+        tile.style.left = (x * tileSize) + "px";
+        tile.style.top = (y * tileSize) + "px";
+
+        if (t === 1) tile.classList.add("dirt");
+        if (t === 2) tile.classList.add("grass");
+        if (t === 3) tile.classList.add("stone");
+        if (t === 4) tile.classList.add("sand");
+        if (t === 5) tile.classList.add("water");
+        if (t === 6) tile.classList.add("wood");
+        if (t === 7) tile.classList.add("ore_coal");
+        if (t === 8) tile.classList.add("ore_iron");
+        if (t === 9) tile.classList.add("lava");
+        if (t === 10) tile.classList.add("leaves");
+        if (t === 11) tile.classList.add("glass");
+        if (t === 12) tile.classList.add("brick");
+
+        game.appendChild(tile);
+      }
+    }
+  }
+
+  const p = document.createElement("div");
+  p.classList.add("player");
+  p.style.left = (player.x * tileSize + 2) + "px";
+  p.style.top = (player.y * tileSize + 2) + "px";
+  game.appendChild(p);
+
+  mobs.forEach(m => {
+    if (m.hp <= 0) return;
+    const mob = document.createElement("div");
+    mob.classList.add("mob");
+    mob.style.left = (m.x * tileSize + 2) + "px";
+    mob.style.top = (m.y * tileSize + 2) + "px";
+    game.appendChild(mob);
+  });
+
+  if (isRaining) {
+    for (let i = 0; i < 40; i++) {
+      const drop = document.createElement("div");
+      drop.classList.add("rain-drop");
+      drop.style.left = Math.random()*640 + "px";
+      drop.style.top = Math.random()*480 + "px";
+      game.appendChild(drop);
+    }
+    weatherInfo.textContent = "Rain";
+  } else {
+    weatherInfo.textContent = "";
+  }
+}
+
+/* === PHYSICS === */
+function applyGravity() {
+  for (let y = rows-2; y >= 0; y--) {
+    for (let x = 0; x < cols; x++) {
+      const t = world[y][x];
+      if (t === 4 || t === 5) {
+        const below = y + 1;
+        if (inBounds(x, below) && world[below][x] === 0) {
+          world[below][x] = t;
+          world[y][x] = 0;
+        }
+      }
+    }
+  }
+}
+
+/* === PLAYER MOVEMENT === */
+function movePlayer(dx, dy) {
+  const nx = player.x + dx;
+  const ny = player.y + dy;
+  if (!inBounds(nx, ny)) return;
+  if (!isSolid(nx, ny)) {
+    player.x = nx;
+    player.y = ny;
+    sndStep.play().catch(()=>{});
+  }
+}
+
+/* === MOBS === */
+function applyMobAI() {
+  mobs.forEach(m => {
+    if (m.hp <= 0) return;
+    const nx = m.x + m.dir;
+    if (!inBounds(nx, m.y) || isSolid(nx, m.y)) {
+      m.dir *= -1;
+    } else {
+      m.x += m.dir;
+    }
+    if (Math.abs(m.x - player.x) <= 1 && Math.abs(m.y - player.y) <= 1) {
+      player.health = Math.max(0, player.health - 0.5);
+    }
+  });
+}
+
+/* === HUNGER === */
+function hungerTick() {
+  player.hunger = Math.max(0, player.hunger - 0.05);
+  if (player.hunger <= 0 && player.health > 0) {
+    player.health = Math.max(0, player.health - 0.05);
+  } else if (player.hunger > 10 && player.health < 20) {
+    player.health = Math.min(20, player.health + 0.02);
+  }
+}
+
+/* === MINING === */
+function mineBlock(x, y) {
+  if (!inBounds(x, y)) return;
+  const t = world[y][x];
+  if (t === 0) return;
+  world[y][x] = 0;
+  sndBreak.play().catch(()=>{});
+
+  if (t === 1) inventory.dirt++;
+  if (t === 3) inventory.stone++;
+  if (t === 6) inventory.wood++;
+  if (t === 7 || t === 8) inventory.ore++;
+  if (t === 12) inventory.brick++;
+
+  updateInventoryUI();
+}
+
+/* === MOUSE CONTROLS === */
+game.addEventListener("click", function(e) {
+  const rect = game.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / tileSize);
+  const y = Math.floor((e.clientY - rect.top) / tileSize);
+  if (!inBounds(x, y)) return;
+
+  if (e.shiftKey) {
+    mineBlock(x, y);
+  } else {
+    if (!isSolid(x, y)) {
+      world[y][x] = currentBlock;
+    }
+  }
+  drawWorld();
+});
+
+/* === KEYBOARD CONTROLS === */
+document.addEventListener("keydown", function(e) {
+  const keyMap = {
+    "1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"0":10,"-":11,"=":12
+  };
+  if (keyMap[e.key]) {
+    currentBlock = keyMap[e.key];
+    document.querySelectorAll("#hotbar span").forEach(s => s.classList.remove("selected"));
+    const sel = document.querySelector(`#hotbar span[data-block="${currentBlock}"]`);
+    if (sel) sel.classList.add("selected");
+  }
+
+  if (e.key === "ArrowLeft" || e.key === "a") movePlayer(-1, 0);
+  if (e.key === "ArrowRight" || e.key === "d") movePlayer(1, 0);
+  if (e.key === "ArrowUp" || e.key === "w") movePlayer(0, -1);
+  if (e.key === "ArrowDown" || e.key === "s") movePlayer(0, 1);
+
+  updateBars();
+  drawWorld();
+});
+
+/* === CRAFTING === */
+document.querySelectorAll("#crafting span").forEach(span => {
+  span.addEventListener("click", () => {
+    const recipe = span.getAttribute("data-recipe");
+    if (recipe === "planks") {
+      if (inventory.wood >= 1) {
+        inventory.wood -= 1;
+        info.textContent = "Crafted planks.";
+      } else {
+        info.textContent = "Not enough wood.";
+      }
+    } else if (recipe === "brick") {
+      if (inventory.stone >= 1 && inventory.ore >= 1) {
+        inventory.stone -= 1;
+        inventory.ore -= 1;
+        inventory.brick += 1;
+        info.textContent = "Crafted brick.";
+      } else {
+        info.textContent = "Need stone + ore.";
+      }
+    }
+    updateInventoryUI();
+    setTimeout(() => info.textContent = "", 2000);
+  });
+});
+
+/* === WEATHER === */
+document.getElementById("toggleWeather").addEventListener("click", () => {
+  isRaining = !isRaining;
+  drawWorld();
+});
+
+/* === SAVE / LOAD === */
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const data = { world, player, mobs, inventory, time, isRaining };
+  localStorage.setItem("iriscraft2_world", JSON.stringify(data));
+  info.textContent = "World saved.";
+  setTimeout(() => info.textContent = "", 2000);
+});
+
+document.getElementById("loadBtn").addEventListener("click", () => {
+  const raw = localStorage.getItem("iriscraft2_world");
+  if (!raw) {
+    info.textContent = "No saved world.";
+    setTimeout(() => info.textContent = "", 2000);
+    return;
+  }
+  try {
+    const data = JSON.parse(raw);
+    world = data.world || world;
+    player = data.player || player;
+    mobs = data.mobs || mobs;
+    inventory = data.inventory || inventory;
+    time = data.time || 0;
+    isRaining = data.isRaining || false;
+    updateInventoryUI();
+    updateBars();
+    drawWorld();
+    info.textContent = "World loaded.";
+    setTimeout(() => info.textContent = "", 2000);
+  } catch (e) {
+    info.textContent = "Error loading world.";
+    setTimeout(() => info.textContent = "", 2000);
+  }
+});
+
+/* === GAME LOOP === */
+function gameTick() {
+  applyGravity();
+  applyMobAI();
+  hungerTick();
+  time = (time + 5) % 2400;
+  updateBars();
+  drawWorld();
+}
+
+updateBars();
+updateInventoryUI();
+drawWorld();
+setInterval(gameTick, 200);
+</script>
